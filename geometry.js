@@ -75,12 +75,17 @@ export function instance(root){
     });
     mesh.computeBoundingSphere();root.add(mesh);
   }
+  // Remove empty construction groups. Keep moving ancestors intact.
+  const trim=g=>{
+    for(const o of g.children.slice())if(o.isGroup){trim(o);if(!o.children.length)g.remove(o)}
+  };
+  trim(root);
   return root;
 }
 export function stencil(text,fg,bg='#0b101b',w=1024,h=128){
   return texture(w,h,(c,W,H)=>{
     c.fillStyle=bg;c.fillRect(0,0,W,H);c.fillStyle=fg;
-    c.font='italic 1000 '+H*.86+'px Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';
+    c.font='italic 900 '+Math.floor(H*.81)+'px Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';
     c.fillText(text,W*.5,H*.56,W*.92);
   });
 }

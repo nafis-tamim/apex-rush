@@ -5,7 +5,7 @@ export class Controls{
   constructor(options,notify,save){
     this.options=options;this.notify=notify;this.save=save;
     this.keys=new Set();this.contacts=new Map();this.wheelValue=0;
-    this.orientation=null;this.tilt=0;this.zero=null;this.armed=false;
+    this.orientation=null;this.tilt=0;this.zero=null;this.armed=false;this.version=0;
     this.coarse=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
     this.touched=false;
     const wheel=$('wheelControl');
@@ -64,8 +64,7 @@ export class Controls{
   async select(mode){
     clearTimeout(this.sensorTimer);this.clear();
     this.options.control=mode;
-    const request=++this.version||1;
-    this.version=request;
+    const request=++this.version;
     if(mode==='tilt'){
       try{
         const Sensor=window.DeviceOrientationEvent;

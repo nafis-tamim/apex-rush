@@ -4,6 +4,7 @@ import {buildWorld} from './world.js';
 import {buildCar} from './car.js';
 import {paints} from './physics.js';
 import {v3} from './geometry.js';
+import {Spray} from './spray.js';
 
 const vertex=`varying vec2 vUv;
 void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
@@ -58,14 +59,14 @@ void main(){
     vec3 neighbours=(sampleFrame(uv+texel*vec2(.56,.56))+sampleFrame(uv-texel*vec2(.56,.56)))*.5;
     c=mix(c,neighbours,.15);
     c=mix(c,(c+sampleFrame(uv-d*.018*motion)+sampleFrame(uv-d*.039*motion))/3.,periphery*motion);
-    c+=texture2D(glow,uv).rgb*.295;
+    c+=texture2D(glow,uv).rgb*.218;
   }
-  c*=brightness*(1.04-.61*dot(d,d));
-  c*=vec3(1.042,1.,.993);
+  c*=brightness*(1.02-.67*dot(d,d));
+  c*=vec3(.98,1.01,1.067);
   vec3 mapped=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.);
   float luma=dot(mapped,vec3(.2126,.7152,.0722));
-  mapped=mix(vec3(luma),mapped,1.115);
-  mapped=mapped*1.043-vec3(.022,.018,.011);
+  mapped=mix(vec3(luma),mapped,.962);
+  mapped=mapped*.976+vec3(.002,.0038,.007);
   mapped+=vignette*dot(d,d)*vec3(1.,.025,0.);
   gl_FragColor=vec4(max(mapped,vec3(0.)),1.);
   #include <colorspace_fragment>
@@ -90,6 +91,7 @@ export class Graphics {
     this.world=buildWorld(this.scene,map,this.reflection);
     this.hero=buildCar(this.scene,0xff6416,true,this.mirror.texture);
     this.cars=paints.map(p=>buildCar(this.scene,p));
+    this.spray=new Spray(this.scene);
     this.post=new T.Scene();
     this.ortho=new T.OrthographicCamera(-1,1,1,-1,0,1);
     this.quad=new T.Mesh(new T.PlaneGeometry(2,2));
@@ -97,7 +99,7 @@ export class Graphics {
     const uniforms={frame:uniform(this.frame.texture),texel:uniform(new T.Vector2()),sun:uniform(new T.Vector2()),sunlight:uniform(1)};
     this.glowMat=screen(bloom,uniforms);
     this.blurMat=screen(blur,{source:uniform(this.glow.texture),direction:uniform(new T.Vector2())});
-    this.finishMat=screen(composite,{...uniforms,glow:uniform(this.glow.texture),motion:uniform(0),vignette:uniform(0),brightness:uniform(.91),fx:uniform(1)});
+    this.finishMat=screen(composite,{...uniforms,glow:uniform(this.glow.texture),motion:uniform(0),vignette:uniform(0),brightness:uniform(.855),fx:uniform(1)});
     this.frames=0;this.force=true;this.view='';this.samples=0;
     this.slow=0;this.fast=0;this.smoothDt=.017;
     this.mobile=matchMedia('(pointer: coarse)').matches||innerWidth<850;
@@ -107,7 +109,7 @@ export class Graphics {
     this.set=set;
     this.level=set.quality==='auto'?(this.mobile?1:2):['low','balanced','high','ultra'].indexOf(set.quality);
     this.force=true;this.slow=0;this.fast=0;this.scale=1;
-    this.world.road.roughness=set.wet?.65:1;
+    this.world.road.roughness=set.wet?.85:1;
     this.resize();
   }
   resize(){
@@ -145,24 +147,29 @@ export class Graphics {
     this.frames++;
     const wet=race.wet,dt=Math.min(.085,delta);
     this.hero.move(p,race,view,dt);
+    this.hero.halo.scale.y=view==='cockpit'?1.183:1;
+    this.hero.halo.position.y=view==='cockpit'?-.131:0;
     this.hero.halo.visible=view!=='cockpit'||this.set.halo;
     for(let i=0;i<this.cars.length;i++){
       const a=race.ai[i],car=this.cars[i];
       car.root.visible=!!a&&Math.abs(track.gap(a.s,p.s))<(lv===0?125:245);
-      if(car.root.visible)car.move(a,race,view,dt);
+      if(car.root.visible){
+        car.detail(Math.abs(track.gap(a.s,p.s))>[24,43,74,109][lv]);car.move(a,race,view,dt);
+      }
     }
+    this.spray.update(race,view,lv,this.frame.height);
     const f=track.frame(p.s,p.d),rot=f.h+p.yaw;
     const chase=view==='chase',nose=view==='nose';
     const tall=Math.max(0,1.38-c.aspect);
-    const dist=chase?6.83+tall*2.45:nose?-1.12:.426;
+    const dist=chase?6.41+tall*2.45:nose?-1.12:.465;
     const vibration=(Math.abs(p.d)>track.half?.014:.0018)*Math.sin(p.s*3.6)*clamp(p.u/12);
     const xx=Math.sin(rot),zz=Math.cos(rot);
-    const height=chase?2.65:nose?.865:1.065;
+    const height=chase?2.86:nose?.865:1.085;
     const shake=Math.sin(p.s*3.15)*p.impact*.042;
     const look=clamp(track.node(p.s+14).k*p.u*.076,-.106,.106);
     c.position.set(f.x-xx*dist+shake,height+vibration+shake,f.z+zz*dist);
-    c.rotation.set((chase?-.211:nose?-.096:-.118)+p.ax*.0011,-rot-look,(chase?0:p.ay*.00089)+shake*.23,'YXZ');
-    c.fov=clamp((chase?56:65)+tall*29+p.u*.068,52,102);
+    c.rotation.set((chase?-.211:nose?-.096:-.104)+p.ax*.0011,-rot-look,(chase?0:p.ay*.00089)+shake*.23,'YXZ');
+    c.fov=clamp((chase?55:68)+tall*29+p.u*.068,52,102);
     c.updateProjectionMatrix();c.updateMatrixWorld();
     const rear=this.rearCam;
     if(view==='cockpit'&&(this.force||this.frames%[9,5,4,2][lv]===0)){
@@ -183,9 +190,10 @@ export class Graphics {
       v.lookAt(dir.add(v.position));v.projectionMatrix.copy(c.projectionMatrix);
       v.updateMatrixWorld();this.reflection.mirrorVP.value.multiplyMatrices(v.projectionMatrix,v.matrixWorldInverse);
       this.world.ground.visible=false;
+      this.spray.cloud.visible=false;
       this.hero.root.visible=chase;
       r.setRenderTarget(this.reflect);r.render(sc,v);
-      this.hero.root.visible=true;this.world.ground.visible=true;
+      this.hero.root.visible=true;this.world.ground.visible=true;this.spray.cloud.visible=this.spray.active;
     }
     this.reflection.wetness.value=refl?1:0;
     this.force=false;

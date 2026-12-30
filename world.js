@@ -42,7 +42,7 @@ function roadMaps(){
 }
 function roadMaterial(reflection){
   const {grit,rough,normal}=roadMaps();
-  const mat=standard(0xffffff,.58,.09,{map:grit,roughnessMap:rough,normalMap:normal,normalScale:new T.Vector2(.28,.28)});
+  const mat=standard(0xffffff,.73,.07,{map:grit,roughnessMap:rough,normalMap:normal,normalScale:new T.Vector2(.28,.28)});
   mat.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,reflection);
     shader.vertexShader='varying vec4 vReflect; uniform mat4 mirrorVP;\n'+shader.vertexShader.replace('#include <worldpos_vertex>',
@@ -55,7 +55,7 @@ function roadMaterial(reflection){
         float edge=smoothstep(0.0,.04,min(min(mirrorUV.y,mirrorUV.x),min(1.-mirrorUV.y,1.-mirrorUV.x)));
         vec3 mirrored=texture2D(reflected,clamp(mirrorUV+ripple*vec2(.026,.074)*(.98-.64*wet),.003,.997)).rgb;
         float fresnel=pow(1.0-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
-        outgoingLight=mix(outgoingLight*.77,mirrored,edge*wetness*(.14+.53*wet)*(.27+.73*fresnel));
+        outgoingLight=mix(outgoingLight*.77,mirrored,edge*wetness*(.12+.41*wet)*(.24+.76*fresnel));
       }
       #include <opaque_fragment>`);
   };
@@ -74,7 +74,7 @@ function strip(parent,mat,x0,x1,y,tile=12){
 function branding(){
   return texture(2048,128,(c,w,h)=>{
     c.fillStyle='#0b101c';c.fillRect(0,0,w,h);
-    c.textAlign='center';c.textBaseline='middle';c.font='italic 1000 90px Arial';
+    c.textAlign='center';c.textBaseline='middle';c.font='italic 900 82px Arial,sans-serif';
     for(let i=0;i<3;i++){
       let x=683*i;c.fillStyle=i===1?'#ff641f':'#121825';c.fillRect(x,0,684,128);
       c.fillStyle=i===1?'#0e1421':'#eef7ff';c.fillText(['APEX RUSH','BAYFRONT','V E L O X'][i],x+342,68,530);
@@ -129,7 +129,7 @@ function pitTexture(){
 function addSky(scene,map){
   map.colorSpace=T.SRGBColorSpace;
   map.mapping=T.EquirectangularReflectionMapping;
-  scene.environment=map;scene.environmentIntensity=1.14;
+  scene.environment=map;scene.environmentIntensity=1.32;
   scene.environmentRotation.y=1.12;
   const sky=part(scene,new T.SphereGeometry(1500,64,32),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,fog:false,uniforms:{pano:{value:map}},
@@ -137,20 +137,22 @@ function addSky(scene,map){
     fragmentShader:`varying vec3 ray;uniform sampler2D pano;
       void main(){
         vec3 d=normalize(ray);
-        vec2 uv=vec2(fract(.398+atan(d.x,-d.z)/6.283185),.464+asin(d.y)/3.141593);
+        vec2 uv=vec2(fract(.455+atan(d.x,-d.z)/6.283185),.464+asin(d.y)/3.141593);
         vec3 c=texture2D(pano,uv).rgb;
-        float k=dot(d,normalize(vec3(.12,.1,-1.)));
+        float k=dot(d,normalize(vec3(-.25,.1,-1.)));
+        c=mix(c,vec3(dot(c,vec3(.22,.62,.16))),.16);
+        c*=vec3(.96,.99,1.05);
         c+=vec3(1.,.48,.14)*(4.0*pow(max(0.,k),4500.)+.28*pow(max(0.,k),68.));
-        gl_FragColor=vec4(c*1.18+.027,1.);
+        gl_FragColor=vec4(c*.93+.018,1.);
       }`
   }),0,0,0);sky.renderOrder=-5;sky.frustumCulled=false;
   sky.onBeforeRender=(_,scene,camera)=>{sky.position.copy(camera.position);sky.updateMatrixWorld()};
 }
 export function buildWorld(scene,map,reflection){
   const r=randomStream(921);
-  scene.fog=new T.FogExp2(0x9b9bab,.00187);
-  const sun=new T.DirectionalLight(0xffdfbc,2.45);sun.position.set(82,76,-245);scene.add(sun);
-  scene.add(new T.HemisphereLight(0xfff7f2,0x9eabc4,1.34));
+  scene.fog=new T.FogExp2(0x9b9bab,.00158);
+  const sun=new T.DirectionalLight(0xffe3c2,1.72);sun.position.set(-64,46,-245);scene.add(sun);
+  scene.add(new T.HemisphereLight(0xe3eaff,0x96add1,1.68));
   addSky(scene,map);
   const ground=group(scene),road=roadMaterial(reflection);
   panel(ground,standard(0x303340,.88),350,-.16,-210,3200,3200,-PI/2);
@@ -188,7 +190,7 @@ export function buildWorld(scene,map,reflection){
     for(let x=-h;x<w+h;x+=14){c.moveTo(x,0);c.lineTo(x+h,h);c.moveTo(x,0);c.lineTo(x-h,h)}
     c.stroke();
   }),transparent:true,opacity:.51,depthWrite:false,side:T.DoubleSide});
-  const flood=basic(0xfff3da,5.9),orange=basic(0xff6716,2.35);
+  const flood=basic(0xfff3da,4.24),orange=basic(0xff6716,2.35);
   const fabric=basic(0xffffff,1.24,{map:grandstand(),side:T.DoubleSide});
   const pits=basic(0xffffff,1.25,{map:pitTexture()});
   const walls=group(scene),scenery=group(scene),lights=group(scene);
@@ -273,7 +275,7 @@ export function buildWorld(scene,map,reflection){
 }
 
 function skyline(scene,r,flood,orange,steel,dark){
-  const city=group(scene),glass=façade(),windowMat=basic(0xffffff,1.13,{map:glass});
+  const city=group(scene),glass=façade(),windowMat=basic(0xffffff,.76,{map:glass});
   const silver=standard(0x505f75,.26,.61),beacon=basic(0xff1b10,6);
   for(let i=0;i<178;i++){
     const t=TAU*r(),x=370+(550+r()*316)*Math.cos(t),z=-164+(550+r()*428)*Math.sin(t);
