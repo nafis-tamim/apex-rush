@@ -2,6 +2,8 @@
 
 [Drive at Bayfront](https://nafis-tamim.github.io/apex-rush/)
 
+![In-game cockpit view approaching the first corner at Bayfront](cockpit.webp)
+
 An independent open-wheel browser racer. Drive car 27 around a fictional 2.98 km waterfront circuit with 14 corners. All game code, fonts, art and engine dependencies are served from this repository.
 
 ## Start a session
