@@ -2,6 +2,7 @@ import * as T from './three.js';
 import {Race,STEP} from './physics.js';
 import {track,clamp,mix,timeString,wrap} from './track.js';
 import {Controls,Motor} from './input.js';
+import {Portable} from './lite.js';
 import {Graphics} from './render.js';
 
 const $=id=>document.getElementById(id);
@@ -115,6 +116,10 @@ function updateHelp(){
     text('assistInfo',assistInfo[options.assist]);
     $('pick-difficulty').closest('.row').hidden=!options.laps;
   }
+  if(graphics?.portable&&$('qualityInfo')){
+    $('pick-motion').closest('.row').hidden=true;
+    return text('qualityInfo','WebGL 2 is unavailable. Portable mode uses a lighter renderer. Graphics adjusts resolution.');
+  }
   if($('qualityInfo'))text('qualityInfo',({
     auto:'Adjusts resolution and effects to keep the frame rate steady.',
     low:'Reduced resolution with no bloom or wet-track reflections.',
@@ -208,7 +213,9 @@ async function start(){
         const poll=()=>{if(sky.image){clearTimeout(id);resolve()}else if(phase==='loading')setTimeout(poll,80)};
         poll();
       });
-      graphics=new Graphics($('screen'),sky);
+      const surface=$('screen');
+      const context=surface.getContext('webgl2',{antialias:false,powerPreference:'high-performance',alpha:false});
+      graphics=context?new Graphics(surface,sky,context):await Portable.load(surface,sky.image);
     }
     graphics.configure(options);
     race=new Race(options);
@@ -254,7 +261,7 @@ function hud(now){
   const p=race.p;
   if(phase==='grid'){
     pods.forEach((el,i)=>el.classList.toggle('on',count<3.32-.52*i));
-    text('readyText',input.touch?'Hold gas to launch':'Hold ↑ to launch');
+    text('readyText',(input.touch?'Hold gas to launch':'Hold ↑ to launch')+(graphics.portable?'  •  Portable graphics':''));
   }
   if(flashUntil<now)text('notice','');
   text('lap',race.lap);text('place',race.place);text('time',timeString(race.lapTime));text('best','Best '+timeString(record));

@@ -75,8 +75,7 @@ const uniform=value=>({value});
 const screen=(frag,uniforms)=>new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:frag,depthWrite:false,depthTest:false});
 const target=(w,h,type,depthBuffer=true)=>new T.WebGLRenderTarget(w,h,{type,depthBuffer,stencilBuffer:false});
 export class Graphics {
-  constructor(canvas,map){
-    const ctx=canvas.getContext('webgl2',{antialias:false,powerPreference:'high-performance',alpha:false});
+  constructor(canvas,map,ctx=canvas.getContext('webgl2',{antialias:false,powerPreference:'high-performance',alpha:false})){
     if(!ctx)throw Error('This browser needs WebGL 2. Enable hardware acceleration and try again.');
     this.r=new T.WebGLRenderer({canvas,context:ctx,alpha:false,antialias:false});
     const r=this.r;

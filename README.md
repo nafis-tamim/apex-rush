@@ -24,9 +24,11 @@ Sport steers toward your chosen line and applies corner braking. Choose Guided f
 
 Choose Auto to adjust quality with frame time. Wet surfaces use planar reflections on Balanced, High and Ultra. Low omits reflections, bloom and light shafts. Ultra can be demanding, particularly on phones.
 
+Browsers without WebGL 2 automatically use Portable graphics with Canvas 2D. This mode projects the same track and cars using artwork rendered from the 3D models. It keeps the simulation, event modes and controls, with simpler effects, fixed mirror scenery and a resolution cap. The full 3D effects and live rear camera require WebGL 2.
+
 ## Development
 
-Serve the repository root over HTTP with `python3 -m http.server 8097` and visit http://localhost:8097. Use a recent browser with WebGL 2. Run the physics tests with `npm test` on Node.js 20 or later. No package installation or build step is required.
+Serve the repository root over HTTP with `python3 -m http.server 8097` and visit http://localhost:8097. Use a recent browser with WebGL 2 for the full 3D renderer. Run the physics tests with `npm test` on Node.js 20 or later. No package installation or build step is required.
 
 The simulation uses a fixed 120 Hz single-track model in track-relative coordinates. It models front and rear slip angles, combined lateral and longitudinal traction, downforce, drag, load transfer, braking and energy recovery. Opponents use a distance-based corner speed profile. This is a game model, with simplified collisions and a flat road. It has no licensed vehicle telemetry or manufacturer affiliation.
 
